@@ -27,6 +27,13 @@ input{padding:12px;border:1px solid var(--line);border-radius:9px;width:min(100%
 <div class="stats"><div class="stat"><small>Website</small><strong>TaskWindow</strong></div><div class="stat"><small>Audit scope</small><strong>Homepage</strong></div><div class="stat"><small>Autonomous edits</small><strong>Disabled</strong></div></div>
 <section class="panel"><h2>Run website audit</h2><p class="muted">The agent checks homepage availability, response time, basic page metadata and HTML, then asks AI to prioritize evidence-based improvements.</p>
 <div class="row"><input id="siteUrl" value="https://task-window.com/" aria-label="Website URL" readonly><button id="runBtn" onclick="runAudit()">Run audit</button></div><div id="message" role="status">Sign in with an administrator account to begin.</div></section>
+<section class="panel">
+<h2>Prepare a code repair</h2>
+<p class="muted">Describe one change. The agent will prepare a draft GitHub pull request on a separate branch. It will not merge or publish the change.</p>
+<div class="row"><label for="filePath">Website file</label><select id="filePath" style="padding:12px;border:1px solid var(--line);border-radius:9px"><option>index.html</option><option>style.css</option><option>login.html</option><option>login.css</option><option>post-task.html</option><option>post-task.css</option><option>pricing.js</option><option>browse-tasks.html</option><option>contact-customer.html</option><option>how-it-works.html</option><option>invitation-video-maker.html</option><option>reset-password.html</option></select></div>
+<p><textarea id="changeRequest" rows="4" placeholder="Example: Improve the mobile layout of the hero section without changing the existing brand colors." style="width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;font:inherit"></textarea></p>
+<button id="repairBtn" onclick="proposeFix()">Prepare draft repair PR</button><div id="repairMessage" class="muted" role="status"></div>
+</section>
 <section class="panel" id="results" hidden><h2>Audit results</h2><p id="summary"></p><div class="stats"><div class="stat"><small>HTTP status</small><strong id="status">—</strong></div><div class="stat"><small>Response time</small><strong id="latency">—</strong></div><div class="stat"><small>Page title</small><strong id="title" style="font-size:15px">—</strong></div></div><div id="findings"></div><p class="muted" id="note"></p></section>
 </main>
 <script>
@@ -56,6 +63,21 @@ async function runAudit(){
   msg.textContent='Audit completed'+(data.saved?' and saved to audit history.':'.');
  }catch(e){msg.textContent='Audit could not run: '+(e.message||String(e));}
  finally{btn.disabled=false;btn.textContent='Run audit';}
+}
+async function proposeFix(){
+ const btn=document.getElementById('repairBtn'), msg=document.getElementById('repairMessage');
+ const change=document.getElementById('changeRequest').value.trim();
+ if(change.length<15){msg.textContent='Please describe the requested change in at least 15 characters.';return;}
+ btn.disabled=true;btn.textContent='Preparing draft PR…';msg.textContent='Reading the selected source file and generating a proposed repair.';
+ try{
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session)throw new Error('Please sign in to the TaskWindow admin panel first.');
+  const {data,error}=await supabaseClient.functions.invoke('website-agent',{body:{action:'propose_fix',path:document.getElementById('filePath').value,change_request:change}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  msg.textContent='Draft pull request created: '+data.pull_request_url;
+  const link=document.createElement('a');link.href=data.pull_request_url;link.target='_blank';link.rel='noopener';link.textContent='Review draft pull request';link.style.display='block';link.style.marginTop='10px';msg.appendChild(link);
+ }catch(e){msg.textContent='Could not prepare repair: '+(e.message||String(e));}
+ finally{btn.disabled=false;btn.textContent='Prepare draft repair PR';}
 }
 </script>
 </body></html>
