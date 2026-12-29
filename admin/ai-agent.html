@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskWindow AI Maintenance Agent</title>
+<style>
+:root{--navy:#172554;--gold:#c7a45b;--ink:#172033;--muted:#667085;--line:#e6eaf0}
+*{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:var(--ink);font:15px Inter,system-ui,sans-serif}
+header{background:var(--navy);color:#fff;padding:20px max(22px,calc((100% - 1080px)/2));display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:750;font-size:19px}.brand span{color:#e4c77f}.wrap{max-width:1080px;margin:34px auto;padding:0 20px}
+.hero{display:flex;justify-content:space-between;gap:20px;align-items:center}.muted{color:var(--muted)}.pill{background:#e9f6ef;color:#17663a;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:700}
+.panel,.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}.panel{margin-top:20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:23px;margin-top:8px}
+button{background:var(--navy);color:white;border:0;border-radius:9px;padding:12px 17px;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+input{padding:12px;border:1px solid var(--line);border-radius:9px;width:min(100%,440px)}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.finding{border:1px solid var(--line);border-left:4px solid #98a2b3;padding:13px 15px;border-radius:9px;margin:12px 0}.critical{border-left-color:#b42318}.high{border-left-color:#d97706}.medium{border-left-color:#2563eb}.low{border-left-color:#16a34a}
+.finding b{display:block;margin-bottom:5px}.tag{font-size:11px;text-transform:uppercase;font-weight:750;color:var(--muted);margin-right:8px}
+#message{margin-top:15px;color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;padding:12px;border-radius:8px}
+@media(max-width:650px){.hero{align-items:flex-start;flex-direction:column}.stats{grid-template-columns:1fr}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase-config.js"></script>
+</head>
+<body>
+<header><div class="brand">Task<span>Window</span> · AI Maintenance</div><a href="./index.html" style="color:#fff">Back to Admin</a></header>
+<main class="wrap">
+<section class="hero"><div><h1>Website health assistant</h1><p class="muted">Run an AI-assisted audit of the public TaskWindow homepage.</p></div><span class="pill">Approval-first mode</span></section>
+<div class="stats"><div class="stat"><small>Website</small><strong>TaskWindow</strong></div><div class="stat"><small>Audit scope</small><strong>Homepage</strong></div><div class="stat"><small>Autonomous edits</small><strong>Disabled</strong></div></div>
+<section class="panel"><h2>Run website audit</h2><p class="muted">The agent checks homepage availability, response time, basic page metadata and HTML, then asks AI to prioritize evidence-based improvements.</p>
+<div class="row"><input id="siteUrl" value="https://task-window.com/" aria-label="Website URL" readonly><button id="runBtn" onclick="runAudit()">Run audit</button></div><div id="message" role="status">Sign in with an administrator account to begin.</div></section>
+<section class="panel" id="results" hidden><h2>Audit results</h2><p id="summary"></p><div class="stats"><div class="stat"><small>HTTP status</small><strong id="status">—</strong></div><div class="stat"><small>Response time</small><strong id="latency">—</strong></div><div class="stat"><small>Page title</small><strong id="title" style="font-size:15px">—</strong></div></div><div id="findings"></div><p class="muted" id="note"></p></section>
+</main>
+<script>
+async function runAudit(){
+ const btn=document.getElementById('runBtn'), msg=document.getElementById('message');
+ btn.disabled=true;btn.textContent='Auditing…';msg.textContent='Checking the website and analyzing the homepage. This may take a little while.';
+ try{
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError||!session)throw new Error('Please sign in to the TaskWindow admin panel first.');
+  const {data,error}=await supabaseClient.functions.invoke('website-agent',{body:{url:'https://task-window.com/'}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  document.getElementById('results').hidden=false;
+  document.getElementById('summary').textContent=data.summary||'Audit complete.';
+  document.getElementById('status').textContent=data.status_code??'—';
+  document.getElementById('latency').textContent=(data.response_ms??'—')+' ms';
+  document.getElementById('title').textContent=data.page_title||'Not found';
+  document.getElementById('note').textContent=data.note||'';
+  const target=document.getElementById('findings');target.replaceChildren();
+  (data.findings||[]).forEach(f=>{
+   const el=document.createElement('article');el.className='finding '+(f.severity||'low');
+   const heading=document.createElement('b');heading.textContent=(f.area||'Website')+' · '+(f.issue||'Finding');
+   const severity=document.createElement('span');severity.className='tag';severity.textContent=f.severity||'low';
+   const recommendation=document.createElement('div');recommendation.textContent=f.recommendation||'Review this item.';
+   el.append(severity,heading,recommendation);target.append(el);
+  });
+  if(!data.findings?.length)target.textContent='No findings were returned.';
+  msg.textContent='Audit completed'+(data.saved?' and saved to audit history.':'.');
+ }catch(e){msg.textContent='Audit could not run: '+(e.message||String(e));}
+ finally{btn.disabled=false;btn.textContent='Run audit';}
+}
+</script>
+</body></html>
