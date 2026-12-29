@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       await gh(repo + "/git/refs", { method: "POST", body: JSON.stringify({ ref: "refs/heads/" + branch, sha: base.object.sha }) });
       await gh(repo + "/contents/" + path, { method: "PUT", body: JSON.stringify({
         message: "AI maintenance proposal: " + request.slice(0, 65),
-        content: btoa(unescape(encodeURIComponent(updated))),
+        content: btoa(String.fromCharCode(...new TextEncoder().encode(updated))),
         sha: current.sha,
         branch
       }) });
