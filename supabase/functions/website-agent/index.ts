@@ -48,15 +48,15 @@ Deno.serve(async (req) => {
     return json({ error: "Website request failed: " + (error instanceof Error ? error.message : "unknown error") }, 502);
   }
   const responseMs = Date.now() - started;
-  const title = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/\\s+/g, " ").trim() ?? "Title not found";
-  const description = html.match(/<meta\\s+name=["']description["']\\s+content=["']([^"']*)/i)?.[1] ?? "";
-  const links = (html.match(/<a\\s/gi) ?? []).length;
-  const images = (html.match(/<img\\s/gi) ?? []).length;
+  const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim() ?? "Title not found";
+  const description = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)/i)?.[1] ?? "";
+  const links = (html.match(/<a\s/gi) ?? []).length;
+  const images = (html.match(/<img\s/gi) ?? []).length;
   const hasViewport = /name=["']viewport["']/i.test(html);
-  const hasH1 = /<h1[\\s>]/i.test(html);
-  const safeHtml = html.replace(/<script[\\s\\S]*?<\\/script>/gi, "[script removed]").replace(/<style[\\s\\S]*?<\\/style>/gi, "[style removed]").slice(0, 24000);
+  const hasH1 = /<h1[\s>]/i.test(html);
+  const safeHtml = html.replace(/<script[\s\S]*?<\/script>/gi, "[script removed]").replace(/<style[\s\S]*?<\/style>/gi, "[style removed]").slice(0, 24000);
 
-  const prompt = `You are the website maintenance analyst for TaskWindow, a service marketplace. Review this homepage snapshot and return actionable findings. Do not claim to have tested links, forms, checkout, database, or other pages; only inspect the supplied homepage HTML and metrics. Prioritize security, availability, accessibility, SEO, mobile UX, and performance. Return JSON with keys summary (string), findings (array of objects with severity = critical|high|medium|low, area, issue, recommendation). Keep findings concise and evidence-based.\\n\\nHTTP status: ${response.status}\\nResponse time ms: ${responseMs}\\nTitle: ${title}\\nMeta description: ${description}\\nLinks: ${links}; images: ${images}; viewport meta: ${hasViewport}; H1 present: ${hasH1}\\n\\nHTML snapshot:\\n${safeHtml}`;
+  const prompt = `You are the website maintenance analyst for TaskWindow, a service marketplace. Review this homepage snapshot and return actionable findings. Do not claim to have tested links, forms, checkout, database, or other pages; only inspect the supplied homepage HTML and metrics. Prioritize security, availability, accessibility, SEO, mobile UX, and performance. Return JSON with keys summary (string), findings (array of objects with severity = critical|high|medium|low, area, issue, recommendation). Keep findings concise and evidence-based.\n\nHTTP status: ${response.status}\nResponse time ms: ${responseMs}\nTitle: ${title}\nMeta description: ${description}\nLinks: ${links}; images: ${images}; viewport meta: ${hasViewport}; H1 present: ${hasH1}\n\nHTML snapshot:\n${safeHtml}`;
 
   const aiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
