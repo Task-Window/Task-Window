@@ -8,7 +8,7 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">Task-<span>Window</span> <small>ADMIN</small></div><button id="logout" class="btn secondary hidden">Log out</button></header>
+<header class="top"><div class="brand">Task-<span>Window</span> <small>ADMIN</small></div><div style="display:flex;align-items:center;gap:10px"><a class="btn secondary" href="/admin/ai-agent.html">AI Maintenance</a><button id="logout" class="btn secondary hidden">Log out</button></div></header>
 <section id="loginView" class="auth"><div class="auth-card"><h1>Admin sign in</h1><p class="muted">Sign in with your Task-Window administrator account.</p><form id="loginForm"><div class="field"><label>Email</label><input id="loginEmail" class="input" type="email" required></div><div class="field"><label>Password</label><input id="loginPassword" class="input" type="password" required></div><button class="btn primary" style="width:100%">Sign in to Admin Dashboard</button></form><div id="loginMsg" class="message"></div></div></section>
 <section id="denied" class="auth hidden"><div class="auth-card"><h2>Admin access required</h2><p id="deniedText"></p><button id="deniedLogout" class="btn secondary">Log out</button></div></section>
 <main id="app" class="wrap hidden"><div class="hero"><div><h1>Admin Dashboard</h1><div class="muted">Manage employees and assign customer work.</div></div><button id="refresh" class="btn secondary">↻ Refresh</button></div>
