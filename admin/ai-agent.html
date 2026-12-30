@@ -44,7 +44,18 @@ async function runAudit(){
   const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
   if(sessionError||!session)throw new Error('Please sign in to the TaskWindow admin panel first.');
   const {data,error}=await supabaseClient.functions.invoke('website-agent',{body:{url:'https://task-window.com/'}});
-  if(error)throw error;if(data?.error)throw new Error(data.error);
+  if(error){
+   let detail=error.message||String(error);
+   try{
+    const response=error.context;
+    if(response&&typeof response.json==='function'){
+     const payload=await response.clone().json();
+     if(payload?.error)detail=payload.error+(payload.details?' — '+payload.details:'');
+    }
+   }catch{}
+   throw new Error(detail);
+  }
+  if(data?.error)throw new Error(data.error);
   document.getElementById('results').hidden=false;
   document.getElementById('summary').textContent=data.summary||'Audit complete.';
   document.getElementById('status').textContent=data.status_code??'—';
