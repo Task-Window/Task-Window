@@ -1,0 +1,12 @@
+{
+  "name": "task-window",
+  "compatibility_date": "2026-12-30",
+  "assets": {
+    "directory": ".",
+    "exclude": [
+      "/supabase/**",
+      "/*.md",
+      "/wrangler.jsonc"
+    ]
+  }
+}
